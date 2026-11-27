@@ -1,0 +1,3 @@
+string intersection_id
+uint32 vehicle_count
+string congestion_level

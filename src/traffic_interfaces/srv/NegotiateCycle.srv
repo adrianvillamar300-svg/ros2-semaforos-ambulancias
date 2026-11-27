@@ -1,0 +1,6 @@
+string requester_id
+uint32 proposed_cycle_time
+---
+bool accepted
+uint32 agreed_cycle_time
+string message

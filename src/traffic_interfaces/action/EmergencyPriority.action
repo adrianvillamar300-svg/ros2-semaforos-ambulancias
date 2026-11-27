@@ -1,0 +1,9 @@
+string intersection_id
+string direction
+uint32 duration_sec
+---
+bool success
+string message
+---
+uint32 remaining_time
+string status
