@@ -14,7 +14,7 @@ negocian sus ciclos de semaforo y dan prioridad a ambulancias del ECU 911.
 - traffic_control: nodos de vision, controlador de semaforo, servidor de accion y cliente ambulancia.
 
 ## Compilar
-    git clone URL_DEL_REPOSITORIO ~/traffic_ws
+    git clone https://github.com/adrianvillamar300-svg/ros2-semaforos-ambulancias.git ~/traffic_ws
     cd ~/traffic_ws
     colcon build --symlink-install
     source install/setup.bash
