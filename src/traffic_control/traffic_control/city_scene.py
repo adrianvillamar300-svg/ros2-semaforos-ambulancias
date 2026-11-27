@@ -4,9 +4,17 @@ import random
 import time
 
 from PyQt5.QtCore import QPointF, QRectF, Qt, QTimer
-from PyQt5.QtGui import (QColor, QFont, QLinearGradient, QPainter,
-                         QPainterPath, QPen, QPixmap, QPolygonF,
-                         QRadialGradient)
+from PyQt5.QtGui import (
+    QColor,
+    QFont,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+    QPolygonF,
+    QRadialGradient,
+)
 from PyQt5.QtWidgets import QWidget
 
 # ------------------------- geometria del mundo -------------------------
@@ -22,14 +30,14 @@ GK, ZK = 0.56, 0.84             # proyeccion: profundidad y altura
 C30 = 0.866
 
 THEMES = {
-    'night': dict(sky=((6, 8, 24), (26, 30, 70)), ground=(20, 38, 40),
-                  side=(58, 64, 82), road=(30, 32, 42), line=(236, 200, 80),
-                  zebra=(200, 204, 214), mul=0.50, win_on=(255, 212, 120),
-                  win_off=(28, 40, 66), lawn=(24, 62, 44), night=True),
-    'day': dict(sky=((110, 175, 235), (214, 234, 250)), ground=(120, 160, 105),
-                side=(200, 198, 190), road=(70, 74, 84), line=(240, 205, 80),
-                zebra=(244, 244, 244), mul=1.0, win_on=(150, 196, 232),
-                win_off=(140, 186, 224), lawn=(112, 168, 92), night=False),
+    'night': {'sky': ((6, 8, 24), (26, 30, 70)), 'ground': (20, 38, 40),
+              'side': (58, 64, 82), 'road': (30, 32, 42), 'line': (236, 200, 80),
+              'zebra': (200, 204, 214), 'mul': 0.50, 'win_on': (255, 212, 120),
+              'win_off': (28, 40, 66), 'lawn': (24, 62, 44), 'night': True},
+    'day': {'sky': ((110, 175, 235), (214, 234, 250)), 'ground': (120, 160, 105),
+            'side': (200, 198, 190), 'road': (70, 74, 84), 'line': (240, 205, 80),
+            'zebra': (244, 244, 244), 'mul': 1.0, 'win_on': (150, 196, 232),
+            'win_off': (140, 186, 224), 'lawn': (112, 168, 92), 'night': False},
 }
 
 COLONIAL = [(232, 214, 170), (226, 184, 98), (214, 126, 96), (176, 198, 214),
@@ -110,6 +118,7 @@ def make_sprite(corners, draw, extra=12):
 
 
 class Building:
+
     def __init__(self, x, y, dx, dy, h, color, gable, rng):
         self.x, self.y, self.dx, self.dy, self.h = x, y, dx, dy, h
         self.color, self.gable = color, gable
@@ -195,6 +204,7 @@ def approaches(xi):
 
 
 class CityScene(QWidget):
+
     def __init__(self, theme='night'):
         super().__init__()
         self.setWindowTitle('Corredor semaforico inteligente - ECU 911')
@@ -206,8 +216,8 @@ class CityScene(QWidget):
         self.levels = ['BAJA'] * 3
         self.main_n, self.cross_n = [0] * 3, [0] * 3
         self.main_lv, self.cross_lv = ['BAJA'] * 3, ['BAJA'] * 3
-        self.lights = [dict(main='GREEN', cross='RED', rem=0.0, cycle=0,
-                            emerg=False, gm=0, gc=0) for _ in range(3)]
+        self.lights = [{'main': 'GREEN', 'cross': 'RED', 'rem': 0.0, 'cycle': 0,
+                        'emerg': False, 'gm': 0, 'gc': 0} for _ in range(3)]
         self.override = [''] * 3
         self._prev_ov = [''] * 3
         self.prio_rem = [0] * 3
@@ -238,8 +248,8 @@ class CityScene(QWidget):
         self.cross_n[i], self.cross_lv[i] = cn, cl
 
     def set_light(self, i, main, cross, rem, cycle, emerg, gm=0, gc=0):
-        self.lights[i] = dict(main=main, cross=cross, rem=rem, cycle=cycle,
-                              emerg=emerg, gm=gm, gc=gc)
+        self.lights[i] = {'main': main, 'cross': cross, 'rem': rem, 'cycle': cycle,
+                          'emerg': emerg, 'gm': gm, 'gc': gc}
 
     def set_override(self, i, text):
         self.override[i] = text
@@ -362,8 +372,9 @@ class CityScene(QWidget):
                         break
                 if found is None:
                     start = target - sgn * 22.0
-                    self.ambs.append(dict(axis=axis, sgn=sgn, k=k, pos=start,
-                                          born=start, last=k, car=self._amb_car(axis, sgn)))
+                    self.ambs.append({
+                        'axis': axis, 'sgn': sgn, 'k': k, 'pos': start,
+                        'born': start, 'last': k, 'car': self._amb_car(axis, sgn)})
                 elif axis == 'x' and (INT_X[k] - INT_X[found['last']]) * sgn > 0:
                     found['last'] = k
         self._prev_ov = list(self.override)
@@ -605,8 +616,11 @@ class CityScene(QWidget):
         p.drawPath(wht)
 
     def draw_stopbars(self, p, T):
-        """Barra de pare + alfombra de color en cada acceso: muestra a que via
-        corresponde cada luz (rojo = detenerse, verde = avanzar)."""
+        """
+        Dibuja la barra de pare y la alfombra de color de cada acceso.
+
+        Muestra a que via corresponde cada luz (rojo = detenerse, verde = avanzar).
+        """
         cols = {'RED': (255, 52, 52), 'YELLOW': (255, 196, 40), 'GREEN': (46, 230, 110)}
         p.setPen(Qt.NoPen)
         for k, xi in enumerate(INT_X):
@@ -855,7 +869,6 @@ class CityScene(QWidget):
 
     def _ambulance(self, p, a, night):
         x, y = self.amb_xy(a)
-        edge = (X_MAX - X_MIN) if a['axis'] == 'x' else 2 * Y_EXT
         lo = (X_MIN - 3) if a['axis'] == 'x' else (-Y_EXT - 3)
         hi = (X_MAX + 3) if a['axis'] == 'x' else (Y_EXT + 3)
         al = min(1.0, abs(a['pos'] - a['born']) / 8.0, (a['pos'] - lo) / 8.0,
@@ -920,7 +933,8 @@ class CityScene(QWidget):
         f.setBold(True)
         p.setFont(f)
         p.setPen(QColor(255, 255, 255, 235))
-        p.drawText(QRectF(0, 8, W, 26), Qt.AlignHCenter, 'Red semaforica inteligente  -  Corredor vial')
+        p.drawText(QRectF(0, 8, W, 26), Qt.AlignHCenter,
+                   'Red semaforica inteligente  -  Corredor vial')
         y = 44
         for i in range(3):
             L = self.lights[i]
@@ -937,7 +951,8 @@ class CityScene(QWidget):
             f.setBold(False)
             p.setFont(f)
             p.setPen(QColor(170, 180, 200))
-            p.drawText(QPointF(96, y + 23), 'ciclo %d s  -  fase %d s' % (L['cycle'], int(L['rem'])))
+            p.drawText(QPointF(96, y + 23),
+                       'ciclo %d s  -  fase %d s' % (L['cycle'], int(L['rem'])))
             rows = (('Avenida', 'main', self.main_n[i], self.main_lv[i], L['gm']),
                     ('Calle', 'cross', self.cross_n[i], self.cross_lv[i], L['gc']))
             for j, (lab, key, n, lv, g) in enumerate(rows):
@@ -985,7 +1000,8 @@ class CityScene(QWidget):
             if act:
                 i = act[-1]
                 txt += '  -  %s  (%d s)' % (self.names[i], self.prio_rem[i])
-            p.drawText(QRectF(r.left() + 50, r.top(), r.width() - 60, r.height()), Qt.AlignCenter, txt)
+            p.drawText(QRectF(r.left() + 50, r.top(), r.width() - 60, r.height()),
+                       Qt.AlignCenter, txt)
             cx, cy = r.left() + 28, r.center().y()
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(255, 255, 255))

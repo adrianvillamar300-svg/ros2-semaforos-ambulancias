@@ -2,18 +2,16 @@ import signal
 import sys
 import threading
 
+from PyQt5.QtCore import QTimer
+from PyQt5.QtWidgets import QApplication
 import rclpy
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.utilities import remove_ros_args
 from std_msgs.msg import String
+from traffic_control.city_scene import CityScene
 from traffic_interfaces.action import EmergencyPriority
 from traffic_interfaces.msg import LightState, VehicleCount
-
-from PyQt5.QtCore import QTimer
-from PyQt5.QtWidgets import QApplication
-
-from traffic_control.city_scene import CityScene
 
 
 class VisualizerNode(Node):

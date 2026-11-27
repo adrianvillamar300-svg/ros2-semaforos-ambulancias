@@ -12,7 +12,8 @@ CROSS_DIRS = ('ESTE-OESTE', 'OESTE-ESTE')    # cruza por una calle transversal
 
 
 class AmbulanceClient(Node):
-    """Ambulancia ECU 911: pide prioridad a las intersecciones de su ruta.
+    """
+    Ambulancia ECU 911: pide prioridad a las intersecciones de su ruta.
 
     Parametros: direction, route, duration, travel_delay, repeat, random, demo, period.
     """
@@ -52,8 +53,8 @@ class AmbulanceClient(Node):
                 route = IDS[::-1]
             else:
                 route = [random.choice(IDS) if rnd else 'INT_2']
-        self.trip = dict(route=route, direction=direction, idx=0,
-                         next_send=0.0, finished=0)
+        self.trip = {'route': route, 'direction': direction, 'idx': 0,
+                     'next_send': 0.0, 'finished': 0}
         via = 'avenida principal' if direction in MAIN_DIRS else 'calle transversal'
         self.get_logger().info(
             f'Ambulancia en ruta por {via} ({direction}): {" -> ".join(route)}')

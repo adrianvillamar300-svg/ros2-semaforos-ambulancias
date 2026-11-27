@@ -1,12 +1,13 @@
-import os
 from glob import glob
+import os
+
 from setuptools import find_packages, setup
 
 package_name = 'traffic_control'
 
 setup(
     name=package_name,
-    version='0.2.0',
+    version='0.3.0',
     packages=find_packages(exclude=['test']),
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
@@ -28,6 +29,8 @@ setup(
             'emergency_action_server = traffic_control.emergency_action_server:main',
             'ambulance_client = traffic_control.ambulance_client:main',
             'corridor_visualizer = traffic_control.corridor_visualizer:main',
+            'metrics_node = traffic_control.metrics_node:main',
+            'opencv_vision_node = traffic_control.opencv_vision_node:main',
         ],
     },
 )

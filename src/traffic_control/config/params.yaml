@@ -1,0 +1,73 @@
+# Parametros del corredor. Se cargan desde el launch (arg params_file).
+# Cambiar un valor aqui no requiere tocar codigo; solo relanzar.
+# intersection_id y neighbor_id los pone el launch.
+
+vision_1:
+  ros__parameters:
+    medium_threshold: 10      # >= -> nivel MEDIA
+    high_threshold: 20        # >= -> nivel ALTA (debe ser > medium_threshold)
+    max_vehicles: 30          # solo vision simulada
+    publish_rate: 1.0         # Hz
+    # --- solo si se lanza con real_vision:=true (nodo OpenCV, unicamente vision_1) ---
+    car_area: 600             # area tipica (px^2) de UN auto en la imagen; separa autos pegados
+    min_area: 150             # ignora manchas menores (ruido)
+    bg_frames: 25             # cuadros usados para estimar el fondo (mediana)
+    bg_stride: 8              # toma 1 de cada N cuadros para ese fondo
+    smoothing: 5              # mediana de las ultimas N lecturas
+    process_fps: 10.0
+    main_roi: [0.0, 0.42, 1.0, 0.20]    # [x, y, ancho, alto] en fracciones de la imagen
+    cross_roi: [0.42, 0.0, 0.16, 1.0]
+    show_debug: false         # true abre una ventana con las zonas y el conteo
+
+vision_2:
+  ros__parameters:
+    medium_threshold: 10      # >= -> nivel MEDIA
+    high_threshold: 20        # >= -> nivel ALTA (debe ser > medium_threshold)
+    max_vehicles: 30          # solo vision simulada
+    publish_rate: 1.0         # Hz
+
+vision_3:
+  ros__parameters:
+    medium_threshold: 10      # >= -> nivel MEDIA
+    high_threshold: 20        # >= -> nivel ALTA (debe ser > medium_threshold)
+    max_vehicles: 30          # solo vision simulada
+    publish_rate: 1.0         # Hz
+
+controller_1:
+  ros__parameters:
+    max_cycle_diff: 20        # diferencia maxima (s) de ciclo para aceptar la negociacion
+    negotiation_period: 8.0   # cada cuantos s propone su ciclo a la vecina
+    min_green: 8              # verde minimo (s)
+    max_green: 45             # verde maximo (s)
+    gap_out: true             # cortar verde si la via queda libre
+    gap_mine_max: 1           # la via con verde se considera libre si tiene <= N vehiculos
+    gap_other_min: 4          # ...y la otra espera con >= N vehiculos
+
+controller_2:
+  ros__parameters:
+    max_cycle_diff: 20        # diferencia maxima (s) de ciclo para aceptar la negociacion
+    negotiation_period: 8.0   # cada cuantos s propone su ciclo a la vecina
+    min_green: 8              # verde minimo (s)
+    max_green: 45             # verde maximo (s)
+    gap_out: true             # cortar verde si la via queda libre
+    gap_mine_max: 1           # la via con verde se considera libre si tiene <= N vehiculos
+    gap_other_min: 4          # ...y la otra espera con >= N vehiculos
+
+controller_3:
+  ros__parameters:
+    max_cycle_diff: 20        # diferencia maxima (s) de ciclo para aceptar la negociacion
+    negotiation_period: 8.0   # cada cuantos s propone su ciclo a la vecina
+    min_green: 8              # verde minimo (s)
+    max_green: 45             # verde maximo (s)
+    gap_out: true             # cortar verde si la via queda libre
+    gap_mine_max: 1           # la via con verde se considera libre si tiene <= N vehiculos
+    gap_other_min: 4          # ...y la otra espera con >= N vehiculos
+
+# emergency_N: el servidor usa su max_duration por defecto. Para cambiarlo agrega:
+#   emergency_1:
+#     ros__parameters:
+#       max_duration: <valor>
+
+metrics_node:
+  ros__parameters:
+    csv_path: /tmp/traffic_metrics.csv

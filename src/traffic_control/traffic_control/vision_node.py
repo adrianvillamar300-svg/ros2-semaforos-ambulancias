@@ -1,17 +1,21 @@
 import random
 import time
 
+from rcl_interfaces.msg import SetParametersResult
 import rclpy
 from rclpy.node import Node
-from rcl_interfaces.msg import SetParametersResult
 from traffic_interfaces.msg import VehicleCount
 
 RANK = {'BAJA': 0, 'MEDIA': 1, 'ALTA': 2}
 
 
 class VisionNode(Node):
-    """Simula la camara de una interseccion: cuenta vehiculos en cada acceso
-    (avenida y calle transversal) y publica el conteo con su nivel."""
+    """
+    Simula la camara de una interseccion.
+
+    Cuenta vehiculos en cada acceso (avenida y calle transversal) y publica
+    el conteo con su nivel.
+    """
 
     TARGETS = [3, 8, 14, 24]    # demanda tipica: libre, baja, media, alta
 
@@ -32,7 +36,8 @@ class VisionNode(Node):
         now = time.monotonic()
         self.count = {'main': random.randint(3, 15), 'cross': random.randint(3, 15)}
         self.target = {'main': random.choice(self.TARGETS), 'cross': random.choice(self.TARGETS)}
-        self.change_at = {'main': now + random.uniform(8, 20), 'cross': now + random.uniform(8, 20)}
+        self.change_at = {'main': now + random.uniform(8, 20),
+                          'cross': now + random.uniform(8, 20)}
 
         self.pub = self.create_publisher(VehicleCount, 'vehicle_count', 10)
         self.create_timer(1.0 / rate, self.publish_count)

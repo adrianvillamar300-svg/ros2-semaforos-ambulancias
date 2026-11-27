@@ -3,24 +3,25 @@ import time
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
+from traffic_control.signal_logic import (
+    desired_cycle,
+    FIXED,
+    green_time,
+    PHASES,
+    should_gap_out,
+    STATES,
+)
 from traffic_interfaces.msg import LightState, VehicleCount
 from traffic_interfaces.srv import NegotiateCycle
 
-PHASES = ['MAIN_GREEN', 'MAIN_YELLOW', 'ALL_RED_A',
-          'CROSS_GREEN', 'CROSS_YELLOW', 'ALL_RED_B']
-STATES = {                     # (avenida, calle) en cada fase
-    'MAIN_GREEN': ('GREEN', 'RED'), 'MAIN_YELLOW': ('YELLOW', 'RED'),
-    'ALL_RED_A': ('RED', 'RED'), 'CROSS_GREEN': ('RED', 'GREEN'),
-    'CROSS_YELLOW': ('RED', 'YELLOW'), 'ALL_RED_B': ('RED', 'RED'),
-}
-FIXED = {'MAIN_YELLOW': 3.0, 'ALL_RED_A': 1.0, 'CROSS_YELLOW': 3.0, 'ALL_RED_B': 1.0}
-LOST = 8.0                      # tiempo perdido por ciclo (amarillos + todo rojo)
-WEIGHT = {'BAJA': 1, 'MEDIA': 2, 'ALTA': 4}
-
 
 class TrafficLightController(Node):
-    """Semaforo inteligente: reparte el verde segun la demanda de cada acceso,
-    corta el verde si su acceso queda libre y negocia el ciclo con la vecina."""
+    """
+    Semaforo inteligente con reparto de verde, corte de verde y negociacion.
+
+    Reparte el verde segun la demanda de cada acceso, corta el verde si su acceso
+    queda libre y negocia el ciclo con la vecina.
+    """
 
     def __init__(self):
         super().__init__('traffic_light_controller')
@@ -31,6 +32,8 @@ class TrafficLightController(Node):
         self.declare_parameter('min_green', 8)
         self.declare_parameter('max_green', 45)
         self.declare_parameter('gap_out', True)
+        self.declare_parameter('gap_mine_max', 1)
+        self.declare_parameter('gap_other_min', 4)
 
         self.intersection_id = self.get_parameter('intersection_id').value
         self.neighbor_id = self.get_parameter('neighbor_id').value
@@ -72,8 +75,7 @@ class TrafficLightController(Node):
     @property
     def cycle_time(self):
         """Ciclo que este semaforo quiere segun la demanda de sus dos accesos."""
-        s = WEIGHT[self.main_lv] + WEIGHT[self.cross_lv]
-        return int(max(40, min(90, 30 + 6 * s)))
+        return desired_cycle(self.main_lv, self.cross_lv)
 
     def effective_cycle(self):
         if self.agreed_cycle is not None and time.monotonic() - self.agreed_stamp < 25.0:
@@ -81,12 +83,10 @@ class TrafficLightController(Node):
         return self.cycle_time
 
     def green_for(self, which):
-        wm, wc = WEIGHT[self.main_lv], WEIGHT[self.cross_lv]
-        w = wm if which == 'main' else wc
-        g = (self.effective_cycle() - LOST) * w / (wm + wc)
-        lo = self.get_parameter('min_green').value
-        hi = self.get_parameter('max_green').value
-        return float(max(lo, min(hi, g)))
+        return green_time(
+            which, self.main_lv, self.cross_lv, self.effective_cycle(),
+            self.get_parameter('min_green').value,
+            self.get_parameter('max_green').value)
 
     # ---------- maquina de fases ----------
     def enter_phase(self, idx):
@@ -125,15 +125,17 @@ class TrafficLightController(Node):
             self.phase_left -= dt
             self.phase_elapsed += dt
             name = PHASES[self.phase]
-            if self.get_parameter('gap_out').value and name in ('MAIN_GREEN', 'CROSS_GREEN') \
-                    and self.phase_elapsed >= self.get_parameter('min_green').value:
-                mine, other = ((self.main_n, self.cross_n) if name == 'MAIN_GREEN'
-                               else (self.cross_n, self.main_n))
-                if mine <= 1 and other >= 4:
-                    self.get_logger().info(
-                        f'[{self.intersection_id}] Acceso libre: se corta el verde y se '
-                        f'cede el paso a la otra via ({other} veh esperando)')
-                    self.phase_left = 0.0
+            if should_gap_out(
+                    name, self.phase_elapsed, self.get_parameter('min_green').value,
+                    self.main_n, self.cross_n,
+                    self.get_parameter('gap_out').value,
+                    self.get_parameter('gap_mine_max').value,
+                    self.get_parameter('gap_other_min').value):
+                other = self.cross_n if name == 'MAIN_GREEN' else self.main_n
+                self.get_logger().info(
+                    f'[{self.intersection_id}] Acceso libre: se corta el verde y se '
+                    f'cede el paso a la otra via ({other} veh esperando)')
+                self.phase_left = 0.0
             while self.phase_left <= 0.0:
                 carry = self.phase_left
                 self.enter_phase((self.phase + 1) % len(PHASES))
