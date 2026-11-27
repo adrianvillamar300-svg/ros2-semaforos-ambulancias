@@ -42,6 +42,8 @@ Terminal 2 (ambulancia):
     ros2 param set /emergency_2 max_duration 90
 
 ## Integrantes
-- Nombre 1
-- Nombre 2
-- Nombre 3
+- Barcia Matías Fabricio Jacob
+- Rodríguez Espinosa Débora Salomé
+- Villamar Vitorino Adrián David
+
+Grupo 3 - Simulación de Sistemas Robóticos, ESPOL.
