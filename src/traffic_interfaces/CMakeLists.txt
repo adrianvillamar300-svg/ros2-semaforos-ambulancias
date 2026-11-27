@@ -6,6 +6,7 @@ find_package(rosidl_default_generators REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/VehicleCount.msg"
+  "msg/LightState.msg"
   "srv/NegotiateCycle.srv"
   "action/EmergencyPriority.action"
 )

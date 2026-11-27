@@ -6,7 +6,7 @@ package_name = 'traffic_control'
 
 setup(
     name=package_name,
-    version='0.0.1',
+    version='0.2.0',
     packages=find_packages(exclude=['test']),
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
@@ -16,8 +16,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='villamar',
-    maintainer_email='villamar@todo.todo',
+    maintainer='Grupo 3',
+    maintainer_email='grupo3@todo.todo',
     description='Control semaforico inteligente con prioridad para ambulancias',
     license='Apache-2.0',
     tests_require=['pytest'],
@@ -27,6 +27,7 @@ setup(
             'traffic_light_controller = traffic_control.traffic_light_controller:main',
             'emergency_action_server = traffic_control.emergency_action_server:main',
             'ambulance_client = traffic_control.ambulance_client:main',
+            'corridor_visualizer = traffic_control.corridor_visualizer:main',
         ],
     },
 )

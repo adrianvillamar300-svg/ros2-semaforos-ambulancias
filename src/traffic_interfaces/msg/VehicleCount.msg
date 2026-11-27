@@ -1,3 +1,7 @@
 string intersection_id
 uint32 vehicle_count
 string congestion_level
+uint32 main_count
+uint32 cross_count
+string main_level
+string cross_level
