@@ -47,6 +47,7 @@ cada paso, cómo comprobar los 4 conceptos de ROS 2, las métricas y las pruebas
 | ROS 2 | Jazzy (`ros-jazzy-desktop`) |
 | Herramientas | `ros-dev-tools` (incluye `colcon`), `git` |
 | Python | `python3-pyqt5`, `python3-opencv`, `python3-numpy`, `python3-pytest` |
+| Máquina virtual (recomendado) | 4-8 GB de RAM, 2-4 núcleos, 30 GB de disco, escritorio gráfico e internet |
 
 > Para ver la ventana 3D se necesita un escritorio gráfico (en VirtualBox/VMware funciona normal).
 > Sin pantalla, use `gui:=false` (ver sección 4).
@@ -83,6 +84,14 @@ nombre (por ejemplo `~/traffic_ws2`) y use esa carpeta en los comandos siguiente
 > **Importante:** cada terminal nueva necesita `source /opt/ros/jazzy/setup.bash` y
 > `source ~/traffic_ws/install/setup.bash`.
 
+### 2.1 Qué hace cada comando
+
+| Comando | Para qué sirve |
+|---|---|
+| `source /opt/ros/jazzy/setup.bash` | Activa ROS 2 en esa terminal. Sin esto no existen los comandos `ros2`. |
+| `colcon build --symlink-install` | Compila los 2 paquetes: `traffic_interfaces` genera el código de mensajes, servicio y acción; `traffic_control` instala los nodos Python. Con `--symlink-install`, cambiar un `.py` o el `.yaml` no exige recompilar. |
+| `source install/setup.bash` | Activa este proyecto en la terminal para que ROS lo encuentre. |
+
 ## 3. Ejecutar la simulación
 
 **Terminal 1 – sistema completo + ventana 3D**
@@ -111,6 +120,30 @@ ros2 run traffic_control ambulance_client --ros-args -p direction:=ESTE-OESTE
 # Demo continua: una ambulancia tras otra por vías distintas (Ctrl+C para parar)
 ros2 run traffic_control ambulance_client --ros-args -p demo:=true
 ```
+
+### 3.1 Mapa de terminales
+
+Se usan hasta 4 terminales a la vez. En **todas** se ejecuta primero `source /opt/ros/jazzy/setup.bash`
+y `source ~/traffic_ws/install/setup.bash`.
+
+| Terminal | Comando | Para qué sirve | Obligatoria |
+|---|---|---|---|
+| **T1** | `ros2 launch traffic_control corridor.launch.py` | Lanza todo el sistema y la ventana 3D | Sí |
+| **T2** | `ros2 run traffic_control ambulance_client` | Lanza la ambulancia ECU 911 | Sí |
+| **T3** | `ros2 topic echo /traffic_metrics` | Muestra las métricas en vivo (sección 6) | No |
+| **T4** | Comandos de la sección 7 | Demostrar tópicos, servicios, parámetros y acciones | No |
+
+### 3.2 Nodos que lanza el launch
+
+| Cantidad | Nodo | Qué hace |
+|---|---|---|
+| 3 | `vision_1`, `vision_2`, `vision_3` | Cámara de cada intersección (simulada, o con OpenCV en INT_1 si `real_vision:=true`) |
+| 3 | `controller_1`, `controller_2`, `controller_3` | Semáforo inteligente: reparte el verde, corta el verde y negocia el ciclo |
+| 3 | `emergency_1`, `emergency_2`, `emergency_3` | Servidor de la acción de prioridad para ambulancias |
+| 1 | `metrics_node` | Métricas con y sin prioridad |
+| 1 | `corridor_visualizer` | Ventana 3D (solo si `gui:=true`) |
+
+La ambulancia (`ambulance_client`) no la lanza el launch: se ejecuta aparte en la T2.
 
 ## 4. Opciones del launch
 
@@ -327,6 +360,41 @@ traffic_ws/
             └── city_scene.py            # Escena 3D (PyQt5)
 ```
 
+### 12.1 Detalle de los archivos
+
+**Paquete `traffic_interfaces`** (tipo CMake, sin lógica: solo define el formato de los datos)
+
+| Archivo | Qué contiene |
+|---|---|
+| `msg/VehicleCount.msg` | Mensaje: conteo por avenida y por calle con su nivel (BAJA/MEDIA/ALTA) |
+| `msg/LightState.msg` | Mensaje: colores del semáforo, tiempo restante de fase, ciclo y bandera de emergencia |
+| `srv/NegotiateCycle.srv` | Servicio: petición (`requester_id`, `proposed_cycle_time`) y respuesta (`accepted`, `agreed_cycle_time`, `message`) |
+| `action/EmergencyPriority.action` | Acción: goal (intersección, dirección, duración), result (éxito, mensaje) y feedback (tiempo restante, estado) |
+| `CMakeLists.txt` | Receta de compilación; `rosidl_generate_interfaces` convierte los 4 archivos anteriores en código usable |
+| `package.xml` | Ficha del paquete: nombre, versión, licencia y dependencias |
+
+**Paquete `traffic_control`** (tipo Python)
+
+| Archivo | Qué hace |
+|---|---|
+| `package.xml` | Ficha del paquete y dependencias (`rclpy`, `traffic_interfaces`, PyQt5, OpenCV) |
+| `setup.py` | Registra los 7 ejecutables (`entry_points`) para usarlos con `ros2 run`, e instala `launch/` y `config/` |
+| `setup.cfg` | Indica dónde se instalan los ejecutables |
+| `resource/traffic_control` | Archivo vacío que ROS usa para reconocer el paquete |
+| `config/params.yaml` | Parámetros de todos los nodos en un solo lugar |
+| `launch/corridor.launch.py` | Lanza los 11 nodos; define 6 argumentos y las intersecciones vecinas (INT_1→INT_2→INT_3) |
+| `test/test_signal_logic.py` | Fases, reparto de verde y corte de verde |
+| `test/test_metrics_logic.py` | Espera estimada sin prioridad |
+| `test/test_vehicle_counter.py` | Error del contador OpenCV contra un video con verdad conocida |
+| `test/test_flake8.py`, `test_pep257.py`, `test_copyright.py` | Estilo del código y licencia |
+| `tools/make_demo_video.py` | Genera el video sintético para probar la visión |
+
+**Raíz del repositorio:** `.gitignore` evita subir `build/`, `install/`, `log/`, `__pycache__/` y `*.pyc`
+(archivos que se generan al compilar). `LICENSE` (Apache-2.0) está dentro de cada paquete.
+
+> `signal_logic.py`, `metrics_logic.py` y `vehicle_counter.py` están separados de ROS a propósito,
+> para poder probarlos con `pytest` sin levantar nodos.
+
 ## 13. Nodos, tópicos, servicios y acciones
 
 | Concepto | Nombre | Tipo / uso |
@@ -337,6 +405,19 @@ traffic_ws/
 | Tópico | `/traffic_metrics` | `std_msgs/String` (JSON): un evento por cada prioridad terminada |
 | Servicio | `/INT_X/negotiate_cycle` | `NegotiateCycle`: cada intersección propone su ciclo a la vecina |
 | Acción | `/INT_X/emergency_priority` | `EmergencyPriority`: prioridad con feedback del tiempo restante |
+
+### Flujo de datos
+
+```
+vision_N ──/vehicle_count──▶ controller_N ──/INT_N/light_state──▶ visualizador
+(tópico)                         ▲   │                       └──▶ metrics_node
+                                 │   └── servicio negotiate_cycle ──▶ controller vecino
+                                 │
+               /INT_N/priority_override
+                                 ▲
+ambulance_client ══acción══▶ emergency_N
+   (cliente)    ◀═feedback═   (servidor)
+```
 
 ### Cómo decide el semáforo
 
