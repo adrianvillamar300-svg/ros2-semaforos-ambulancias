@@ -84,7 +84,7 @@ nombre (por ejemplo `~/traffic_ws2`) y use esa carpeta en los comandos siguiente
 > **Importante:** cada terminal nueva necesita `source /opt/ros/jazzy/setup.bash` y
 > `source ~/traffic_ws/install/setup.bash`.
 
-### 2.1 Qué hace cada comando
+### 2.1 Qué hace cada comando?
 
 | Comando | Para qué sirve |
 |---|---|
@@ -92,7 +92,7 @@ nombre (por ejemplo `~/traffic_ws2`) y use esa carpeta en los comandos siguiente
 | `colcon build --symlink-install` | Compila los 2 paquetes: `traffic_interfaces` genera el código de mensajes, servicio y acción; `traffic_control` instala los nodos Python. Con `--symlink-install`, cambiar un `.py` o el `.yaml` no exige recompilar. |
 | `source install/setup.bash` | Activa este proyecto en la terminal para que ROS lo encuentre. |
 
-## 3. Ejecutar la simulación
+## 3. Ejecutar la simulación:
 
 **Terminal 1 – sistema completo + ventana 3D**
 ```bash
