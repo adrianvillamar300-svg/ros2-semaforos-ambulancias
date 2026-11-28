@@ -442,7 +442,6 @@ ambulance_client ══acción══▶ emergency_N
   prioridad que recibe cada intersección.
 - El valor `sin_prioridad_s` de las métricas es una **estimación** a partir de la fase del semáforo
   previa a la emergencia, no una simulación paralela.
-- Al activar la prioridad, la vía pedida pasa directo a verde, sin amarillo ni todo-rojo previos
 - Al activar la prioridad, si la vía solicitada está en rojo, el semáforo transiciona por amarillo (1.25 s) antes de abrir el verde para la ambulancia.
 - Solo hay un corredor lineal de 3 intersecciones y no hay resolución de conflictos entre dos
   ambulancias simultáneas: el servidor rechaza un segundo goal si ya hay uno activo.
