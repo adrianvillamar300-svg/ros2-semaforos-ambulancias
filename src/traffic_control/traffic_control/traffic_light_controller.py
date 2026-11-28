@@ -1,3 +1,4 @@
+"""Nodo controlador de semaforo inteligente en ROS 2."""
 import time
 
 import rclpy
@@ -5,6 +6,7 @@ from rclpy.node import Node
 from std_msgs.msg import String
 from traffic_control.signal_logic import (
     desired_cycle,
+    emergency_states,
     FIXED,
     green_time,
     PHASES,
@@ -24,6 +26,7 @@ class TrafficLightController(Node):
     """
 
     def __init__(self):
+        """Inicializa parametros, topicos, servicios y maquina de fases."""
         super().__init__('traffic_light_controller')
         self.declare_parameter('intersection_id', 'INT_1')
         self.declare_parameter('neighbor_id', '')
@@ -46,6 +49,8 @@ class TrafficLightController(Node):
         self.agreed_stamp = 0.0
         self.pending = False
         self.override = ''
+        self.override_start = 0.0
+        self.override_was_green = False
         self.gm = self.gc = 20.0
         self.phase = 0
         self.phase_left = 0.0
@@ -78,11 +83,13 @@ class TrafficLightController(Node):
         return desired_cycle(self.main_lv, self.cross_lv)
 
     def effective_cycle(self):
+        """Devuelve el ciclo acordado si sigue vigente o el ciclo propio."""
         if self.agreed_cycle is not None and time.monotonic() - self.agreed_stamp < 25.0:
             return self.agreed_cycle
         return self.cycle_time
 
     def green_for(self, which):
+        """Calcula el tiempo de luz verde para el acceso 'main' o 'cross'."""
         return green_time(
             which, self.main_lv, self.cross_lv, self.effective_cycle(),
             self.get_parameter('min_green').value,
@@ -90,6 +97,7 @@ class TrafficLightController(Node):
 
     # ---------- maquina de fases ----------
     def enter_phase(self, idx):
+        """Reinicia temporizadores al entrar en la fase indicada por idx."""
         self.phase = idx
         self.phase_elapsed = 0.0
         name = PHASES[idx]
@@ -107,6 +115,7 @@ class TrafficLightController(Node):
             self.phase_left = FIXED[name]
 
     def tick(self):
+        """Actualiza la maquina de estados cada 0.1 s y publica LightState."""
         now = time.monotonic()
         dt = now - self.last
         self.last = now
@@ -116,10 +125,12 @@ class TrafficLightController(Node):
         msg.main_green, msg.cross_green = int(self.gm), int(self.gc)
 
         if self.override:
-            cross_first = self.override.upper().startswith(('ESTE', 'OESTE'))
-            msg.main_state = 'RED' if cross_first else 'GREEN'
-            msg.cross_state = 'GREEN' if cross_first else 'RED'
-            msg.phase_remaining = 0.0
+            target = 'cross' if self.override.upper().startswith(('ESTE', 'OESTE')) else 'main'
+            main_st, cross_st, rem = emergency_states(
+                target, self.override_was_green, now - self.override_start)
+            msg.main_state = main_st
+            msg.cross_state = cross_st
+            msg.phase_remaining = rem
             msg.emergency = True
         else:
             self.phase_left -= dt
@@ -147,15 +158,23 @@ class TrafficLightController(Node):
 
     # ---------- topicos ----------
     def on_count(self, msg):
+        """Actualiza los conteos vehiculares y niveles de congestion locales."""
         if msg.intersection_id != self.intersection_id:
             return
         self.main_n, self.cross_n = msg.main_count, msg.cross_count
         self.main_lv, self.cross_lv = msg.main_level, msg.cross_level
 
     def on_override(self, msg):
+        """Activa la prioridad con paso previo por amarillo si la via estaba en rojo."""
         was = bool(self.override)
         self.override = msg.data
         if self.override:
+            target = 'cross' if self.override.upper().startswith(('ESTE', 'OESTE')) else 'main'
+            cur_main, cur_cross = STATES[PHASES[self.phase]]
+            self.override_was_green = (
+                (cur_cross == 'GREEN') if target == 'cross' else (cur_main == 'GREEN')
+            )
+            self.override_start = time.monotonic()
             self.get_logger().error(
                 f'[{self.intersection_id}] EMERGENCIA: via {self.override} forzada a VERDE')
         elif was:
@@ -165,6 +184,7 @@ class TrafficLightController(Node):
 
     # ---------- servicio (servidor) ----------
     def handle_negotiation(self, request, response):
+        """Evalua la propuesta de ciclo de la interseccion vecina."""
         self.max_diff = self.get_parameter('max_cycle_diff').value
         own = self.cycle_time
         diff = abs(request.proposed_cycle_time - own)
@@ -185,6 +205,7 @@ class TrafficLightController(Node):
 
     # ---------- servicio (cliente) ----------
     def propose_cycle(self):
+        """Envia una propuesta de ciclo coordinado a la interseccion vecina."""
         if self.pending:
             return
         if not self.client.service_is_ready():
@@ -201,6 +222,7 @@ class TrafficLightController(Node):
         self.client.call_async(req).add_done_callback(self.on_response)
 
     def on_response(self, future):
+        """Procesa la respuesta de negociacion de la interseccion vecina."""
         self.pending = False
         res = future.result()
         if res.accepted:
@@ -213,6 +235,7 @@ class TrafficLightController(Node):
 
 
 def main(args=None):
+    """Punto de entrada del nodo controlador semaforico."""
     rclpy.init(args=args)
     node = TrafficLightController()
     try:

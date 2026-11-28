@@ -371,7 +371,7 @@ class CityScene(QWidget):
                         found = c
                         break
                 if found is None:
-                    start = target - sgn * 22.0
+                    start = target - sgn * 34.0
                     self.ambs.append({
                         'axis': axis, 'sgn': sgn, 'k': k, 'pos': start,
                         'born': start, 'last': k, 'car': self._amb_car(axis, sgn)})

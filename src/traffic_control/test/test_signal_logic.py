@@ -4,6 +4,7 @@ import itertools
 import pytest
 from traffic_control.signal_logic import (
     desired_cycle,
+    emergency_states,
     FIXED,
     green_time,
     LOST,
@@ -130,3 +131,19 @@ def test_gap_out_deshabilitado():
 def test_gap_out_umbrales_configurables():
     assert should_gap_out('MAIN_GREEN', 20, 8, 2, 3, mine_max=2, other_min=3)
     assert not should_gap_out('MAIN_GREEN', 20, 8, 2, 3, mine_max=1, other_min=3)
+
+
+def test_emergencia_pasa_por_amarillo_si_via_solicitada_estaba_en_rojo():
+    assert emergency_states('main', was_green=False, elapsed=0.5, yellow_duration=1.25) == \
+        ('YELLOW', 'RED', 0.75)
+    assert emergency_states('cross', was_green=False, elapsed=0.25, yellow_duration=1.25) == \
+        ('RED', 'YELLOW', 1.0)
+
+
+def test_emergencia_pasa_a_verde_tras_completar_amarillo():
+    assert emergency_states('main', was_green=False, elapsed=1.25, yellow_duration=1.25) == \
+        ('GREEN', 'RED', 0.0)
+
+
+def test_emergencia_mantiene_verde_si_via_ya_estaba_en_verde():
+    assert emergency_states('main', was_green=True, elapsed=0.0) == ('GREEN', 'RED', 0.0)

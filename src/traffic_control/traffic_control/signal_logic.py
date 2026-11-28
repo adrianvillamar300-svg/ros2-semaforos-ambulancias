@@ -27,10 +27,12 @@ def green_time(which, main_level, cross_level, cycle, min_green, max_green):
 
 
 def next_phase_index(idx):
+    """Devuelve el indice de la siguiente fase en el ciclo."""
     return (idx + 1) % len(PHASES)
 
 
 def phase_duration(name, main_green, cross_green):
+    """Devuelve la duracion en segundos de la fase indicada."""
     if name == 'MAIN_GREEN':
         return float(main_green)
     if name == 'CROSS_GREEN':
@@ -53,3 +55,17 @@ def should_gap_out(phase_name, elapsed, min_green, main_n, cross_n,
     mine, other = ((main_n, cross_n) if phase_name == 'MAIN_GREEN'
                    else (cross_n, main_n))
     return mine <= mine_max and other >= other_min
+
+
+def emergency_states(target_access, was_green, elapsed, yellow_duration=1.25):
+    """
+    Calcula (main_state, cross_state, remaining) durante prioridad de ambulancia.
+
+    Si la via solicitada estaba en ROJO, pasa por AMARILLO (1.25 s) antes de VERDE.
+    """
+    in_yellow = (not was_green) and (elapsed < yellow_duration)
+    active = 'YELLOW' if in_yellow else 'GREEN'
+    rem = float(max(0.0, yellow_duration - elapsed)) if in_yellow else 0.0
+    if target_access == 'cross':
+        return ('RED', active, rem)
+    return (active, 'RED', rem)
